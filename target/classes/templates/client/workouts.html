@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Доступные занятия</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">💪 Фитнес-центр</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/}">Главная</a>
+            <a class="nav-link" th:href="@{/client/memberships}">Мои абонементы</a>
+            <a class="nav-link active" th:href="@{/client/workouts}">Занятия</a>
+            <a class="nav-link" th:href="@{/client/enrollments}">Мои записи</a>
+            <a class="nav-link" th:href="@{/profile}">Профиль</a>
+            <a class="nav-link" th:href="@{/logout}">Выход</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2>📅 Доступные занятия</h2>
+    <p class="text-muted">Выберите занятие для записи</p>
+
+    <div th:if="${param.enrolled}" class="alert alert-success">
+        ✅ Вы успешно записались на занятие!
+    </div>
+    <div th:if="${param.canceled}" class="alert alert-info">
+        ✅ Запись на занятие отменена
+    </div>
+    <div th:if="${param.error == 'full'}" class="alert alert-warning">
+        ❌ На это занятие нет свободных мест
+    </div>
+    <div th:if="${param.error == 'already_enrolled'}" class="alert alert-warning">
+        ❌ Вы уже записаны на это занятие
+    </div>
+    <div th:if="${param.error == 'not_found'}" class="alert alert-danger">
+        ❌ Занятие не найдено
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Расписание занятий</h5>
+        </div>
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(workouts)}" class="text-center text-muted">
+                На данный момент доступных занятий нет
+            </div>
+            <div th:each="workout : ${workouts}" class="card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5 th:text="${workout.name}" class="card-title"></h5>
+                            <p class="card-text" th:text="${workout.description}"></p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        <strong>👤 Тренер:</strong><br>
+                                        <span th:text="${workout.trainer.fullName}"></span>
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        <strong>📅 Дата и время:</strong><br>
+                                        <span th:text="${#temporals.format(workout.dateTime, 'dd.MM.yyyy HH:mm')}"></span>
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        <strong>⏱ Продолжительность:</strong><br>
+                                        <span th:text="${workout.duration}"></span> минут
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        <strong>👥 Участники:</strong><br>
+                                        <span th:text="${workout.currentParticipants} + '/' + ${workout.maxParticipants}"></span>
+                                        <span th:if="${workout.currentParticipants >= workout.maxParticipants}"
+                                              class="badge bg-danger ms-1">Нет мест</span>
+                                        <span th:if="${workout.currentParticipants < workout.maxParticipants}"
+                                              class="badge bg-success ms-1">Есть места</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div th:if="${workout.currentEnrolled != null && workout.currentEnrolled}">
+                                <span class="badge bg-success mb-2">Вы записаны</span>
+                                <form th:action="@{/client/workouts/{id}/cancel(id=${workout.id})}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger w-100">
+                                        Отменить запись
+                                    </button>
+                                </form>
+                            </div>
+                            <div th:unless="${workout.currentEnrolled != null && workout.currentEnrolled}">
+                                <form th:action="@{/client/workouts/{id}/enroll(id=${workout.id})}" method="post">
+                                    <button type="submit"
+                                            class="btn btn-success btn-lg w-100"
+                                            th:disabled="${workout.currentParticipants >= workout.maxParticipants}">
+                                            <span th:if="${workout.currentParticipants < workout.maxParticipants}">
+                                                Записаться
+                                            </span>
+                                        <span th:if="${workout.currentParticipants >= workout.maxParticipants}">
+                                                Нет мест
+                                            </span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

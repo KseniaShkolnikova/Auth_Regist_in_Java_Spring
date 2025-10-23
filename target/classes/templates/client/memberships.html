@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои абонементы</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">💪 Фитнес-центр</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/}">Главная</a>
+            <a class="nav-link active" th:href="@{/client/memberships}">Мои абонементы</a>
+            <a class="nav-link" th:href="@{/client/workouts}">Занятия</a>
+            <a class="nav-link" th:href="@{/client/enrollments}">Мои записи</a>
+            <a class="nav-link" th:href="@{/profile}">Профиль</a>
+            <a class="nav-link" th:href="@{/logout}">Выход</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2>🎫 Мои абонементы</h2>
+
+    <div th:if="${param.purchased}" class="alert alert-success">
+        ✅ Абонемент успешно приобретен!
+    </div>
+    <div th:if="${param.error == 'type_not_found'}" class="alert alert-danger">
+        ❌ Ошибка: тип абонемента не найден
+    </div>
+    <div th:if="${param.error == 'already_has_membership'}" class="alert alert-warning">
+        ❌ У вас уже есть активный абонемент этого типа
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Список абонементов</h5>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#purchaseMembershipModal">
+                + Купить абонемент
+            </button>
+        </div>
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(userMemberships)}" class="text-center text-muted py-4">
+                <h5>У вас пока нет абонементов</h5>
+                <p>Приобретите свой первый абонемент чтобы начать тренировки</p>
+                <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#purchaseMembershipModal">
+                    Купить первый абонемент
+                </button>
+            </div>
+
+            <div th:each="userMembership : ${userMemberships}" class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h5 th:text="${userMembership.membership.type} + ' абонемент'" class="card-title"></h5>
+                                <span th:if="${userMembership.active}" class="badge bg-success">Активен</span>
+                                <span th:unless="${userMembership.active}" class="badge bg-danger">Не активен</span>
+                            </div>
+                            <p class="card-text" th:text="${userMembership.membership.description}"></p>
+
+                            <div class="row mt-3">
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <strong>💰 Стоимость:</strong><br>
+                                        <span class="fs-5" th:text="${#numbers.formatDecimal(userMembership.paidPrice, 1, 2)} + ' руб.'"></span>
+                                    </small>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <strong>⏱ Длительность:</strong><br>
+                                        <span th:text="${#temporals.format(userMembership.startDate, 'dd.MM.yyyy') + ' - ' + #temporals.format(userMembership.endDate, 'dd.MM.yyyy')}"></span>
+                                    </small>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <strong>📅 Статус:</strong><br>
+                                        <span th:if="${userMembership.active}" class="badge bg-success">Активен</span>
+                                        <span th:unless="${userMembership.active}" class="badge bg-danger">Не активен</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="purchaseMembershipModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Покупка абонемента</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/client/memberships/purchase}" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="membershipId" class="form-label">Тип абонемента:</label>
+                        <select class="form-select" id="membershipId" name="membershipId" required>
+                            <option value="">-- Выберите тип абонемента --</option>
+                            <option th:each="membership : ${availableMemberships}"
+                                    th:value="${membership.id}"
+                                    th:text="${membership.type} + ' - ' + ${membership.description} + ' (' + ${#numbers.formatDecimal(membership.basePrice, 1, 2)} + ' руб./мес.)'">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="membershipDuration" class="form-label">Длительность (дни):</label>
+                        <select class="form-select" id="membershipDuration" name="duration" required>
+                            <option value="30">1 месяц (30 дней)</option>
+                            <option value="90">3 месяца (90 дней)</option>
+                            <option value="180">6 месяцев (180 дней)</option>
+                            <option value="365">1 год (365 дней)</option>
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>Доступные абонементы:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li th:each="membership : ${availableMemberships}">
+                                <strong th:text="${membership.type}">Тип</strong>:
+                                <span th:text="${membership.description}">Описание</span> -
+                                <span th:text="${#numbers.formatDecimal(membership.basePrice, 1, 2)} + ' руб./мес.'">Цена</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Купить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let membershipPrices = {};
+
+    function loadMembershipPrices() {
+        const membershipOptions = document.getElementById('membershipId').options;
+        for (let i = 0; i < membershipOptions.length; i++) {
+            const option = membershipOptions[i];
+            if (option.value) {
+                const priceMatch = option.text.match(/\(([\d.]+)\s*руб/);
+                if (priceMatch) {
+                    membershipPrices[option.value] = parseFloat(priceMatch[1]);
+                    console.log('Loaded price for', option.value, '=', membershipPrices[option.value]);
+                }
+            }
+        }
+    }
+
+    function calculatePrice() {
+        const membershipId = document.getElementById('membershipId').value;
+        const duration = parseInt(document.getElementById('membershipDuration').value);
+
+        console.log('Calculating for membership:', membershipId, 'duration:', duration);
+        console.log('Available prices:', membershipPrices);
+
+        if (!membershipId || !membershipPrices[membershipId]) {
+            document.getElementById('priceCalculation').innerHTML =
+                '<span class="text-muted">Выберите тип абонемента</span>';
+            return;
+        }
+
+        const monthlyPrice = membershipPrices[membershipId];
+        const totalPrice = monthlyPrice * (duration / 30);
+
+        document.getElementById('priceCalculation').innerHTML =
+            `<strong>${totalPrice.toFixed(0)} руб.</strong> за ${duration} дней<br>
+         <small class="text-muted">(${monthlyPrice} руб./мес. × ${duration/30} мес.)</small>`;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadMembershipPrices();
+        calculatePrice();
+
+        document.getElementById('membershipId').addEventListener('change', calculatePrice);
+        document.getElementById('membershipDuration').addEventListener('change', calculatePrice);
+    });
+</script>
+</body>
+</html>
